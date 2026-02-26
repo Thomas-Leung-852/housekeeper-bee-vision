@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Real-time Object Detection System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f8f9fa; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        .main-container { max-width: 1200px; margin: 40px auto; padding: 20px; }
+        .video-wrapper {
+            position: relative;
+            width: 640px; height: 480px;
+            background: #000; border-radius: 12px;
+            overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        video, canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        canvas { pointer-events: none; z-index: 10; }
+        .results-card { height: 480px; overflow-y: auto; }
+        .badge-custom { background-color: #28a745; }
+        .badge-world { background-color: #17a2b8; }
+        .loading-overlay {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255,255,255,0.7); z-index: 20;
+            justify-content: center; align-items: center;
+        }
+        .loading-overlay.active { display: flex; }
+        .error-msg { display: none; color: #dc3545; font-size: 0.9rem; margin-top: 5px; }
+        .error-msg.active { display: block; }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h2 class="fw-bold">AI Object Detector <span class="badge bg-secondary fs-6">v2.0</span></h2>
+            <p class="text-muted">Integrated Custom YOLO + YOLO-World Microservice Architecture</p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="/jobs" class="btn btn-outline-primary btn-sm">View History</a>
+            <a href="/logout" class="btn btn-outline-danger btn-sm">Logout</a>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body row align-items-end">
+            <div class="col-md-6">
+                <label class="form-label fw-bold">API Key (Authentication)</label>
+                <input type="password" id="apiKeyInput" class="form-control" placeholder="Enter sk_...">
+                <div id="apiError" class="error-msg text-danger mt-1"></div>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label fw-bold">Family Code</label>
+                <input type="text" id="familyIdInput" class="form-control" value="FAM_001">
+            </div>
+            <div class="col-md-3">
+                <button id="startBtn" class="btn btn-success w-100" onclick="startCamera()">Start Camera</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-7">
+            <div class="video-wrapper">
+                <div id="loadingOverlay" class="loading-overlay">
+                    <div class="spinner-border text-primary" role="status"></div>
+                </div>
+                <video id="webcam" autoplay playsinline></video>
+                <canvas id="overlay"></canvas>
+            </div>
+            <div class="mt-3 d-flex gap-2 justify-content-center">
+                <button id="captureBtn" class="btn btn-primary btn-lg px-5"
+                        onclick="captureAndDetect()" disabled>Detect Now</button>
+                <button class="btn btn-secondary btn-lg" onclick="stopCamera()">Stop</button>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card shadow-sm results-card">
+                <div class="card-header bg-white fw-bold d-flex justify-content-between">
+                    <span>Detection Results</span>
+                    <span class="text-primary">Total: <span id="totalCount">0</span></span>
+                </div>
+                <div class="card-body p-0">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Category</th>
+                                <th>Confidence</th>
+                                <th>Model</th>
+                                <th>Coordinates</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultBody">
+                            <tr><td colspan="4" class="text-center text-muted py-4">Waiting for detection...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const video = document.getElementById('webcam');
+    const canvas = document.getElementById('overlay');
+    const ctx = canvas.getContext('2d');
+    const captureBtn = document.getElementById('captureBtn');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const apiError = document.getElementById('apiError');
+
+    // Adjust canvas size to match video
+    video.onloadedmetadata = () => {
+        canvas.width = video.videoWidth || 640;
+        canvas.height = video.videoHeight || 480;
+    };
+
+    // Start Webcam
+    async function startCamera() {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+            video.srcObject = stream;
+            captureBtn.disabled = false;
+            document.getElementById('startBtn').classList.replace('btn-success', 'btn-outline-success');
+        } catch (err) {
+            alert("Unable to access camera: " + err.message);
+        }
+    }
+
+    function stopCamera() {
+        if (video.srcObject) {
+            video.srcObject.getTracks().forEach(track => track.stop());
+            video.srcObject = null;
+            captureBtn.disabled = true;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('startBtn').classList.replace('btn-outline-success', 'btn-success');
+        }
+    }
+
+    // Capture and Detect
+    async function captureAndDetect() {
+        const apiKey = document.getElementById('apiKeyInput').value.trim();
+        const familyId = document.getElementById('familyIdInput').value.trim();
+
+        if (!apiKey) {
+            showError("Please enter API Key");
+            return;
+        }
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        canvas.toBlob(async (blob) => {
+            if (!blob) {
+                showError("Image capture failed. Please ensure the camera is on.");
+                return;
+            }
+            await sendToBackend(blob, apiKey, familyId);
+        }, 'image/jpeg', 0.9);
+    }
+
+    async function sendToBackend(blob, apiKey, familyId) {
+        loadingOverlay.classList.add('active');
+        hideError();
+        captureBtn.disabled = true;
+
+        const formData = new FormData();
+        formData.append('file', blob, 'capture.jpg');
+        formData.append('api_key', apiKey);
+        formData.append('family_code', familyId);
+
+        try {
+            const response = await fetch('/api/detect', {
+                method: 'POST',
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || `Server Error (HTTP ${response.status})`);
+            }
+
+            if (data.status === 'success') {
+                updateUI(data);
+            } else {
+                throw new Error(data.message || "Detection failed");
+            }
+        } catch (err) {
+            showError(err.message);
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        } finally {
+            loadingOverlay.classList.remove('active');
+            captureBtn.disabled = false;
+        }
+    }
+
+    function updateUI(data) {
+        document.getElementById('totalCount').textContent = data.count;
+        const tbody = document.getElementById('resultBody');
+        tbody.innerHTML = '';
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (!data.detections || data.detections.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No objects detected</td></tr>';
+            return;
+        }
+
+        data.detections.forEach(det => {
+            const row = `
+                <tr>
+                    <td class="fw-bold">${escapeHtml(det.class)}</td>
+                    <td class="text-primary">${(det.confidence * 100).toFixed(1)}%</td>
+                    <td><span class="badge ${det.model === 'world' ? 'badge-world' : 'badge-custom'}">${escapeHtml(det.model)}</span></td>
+                    <td class="small text-muted">[${det.bbox.map(Math.round).join(',')}]</td>
+                </tr>`;
+            tbody.insertAdjacentHTML('beforeend', row);
+            drawBoundingBox(det);
+        });
+    }
+
+    function drawBoundingBox(det) {
+        const [x1, y1, x2, y2] = det.bbox;
+        const color = det.model === 'world' ? '#17a2b8' : '#28a745';
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+
+        // Label Background
+        const label = `${det.class} ${(det.confidence * 100).toFixed(0)}%`;
+        ctx.font = "bold 14px Arial";
+        const textWidth = ctx.measureText(label).width;
+
+        const labelY = y1 >= 25 ? y1 : y1 + 25;
+        ctx.fillStyle = color;
+        ctx.fillRect(x1, labelY - 25, textWidth + 10, 25);
+        ctx.fillStyle = "white";
+        ctx.fillText(label, x1 + 5, labelY - 7);
+    }
+
+    // Helper: prevent XSS
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function showError(msg) {
+        apiError.textContent = msg;
+        apiError.classList.add('active');
+    }
+
+    function hideError() {
+        apiError.textContent = '';
+        apiError.classList.remove('active');
+    }
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

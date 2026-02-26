@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}User Management — Family Microservice{% endblock %}
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-dark text-white">Add Administrator</div>
+            <div class="card-body">
+                <form action="/users/add" method="post">
+                    <div class="mb-3">
+                        <label class="text-white">Username</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="text-white">Password</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Create Account</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-8">
+        <div class="card shadow-sm">
+            <div class="card-header bg-secondary text-white">Existing Administrator List</div>
+            <div class="card-body">
+                <table class="table table-striped align-middle">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Username</th>
+                            <th>Role</th>
+                            <th>Created At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for u in users %}
+                        <tr>
+                            <td>{{ u.id }}</td>
+                            <td><strong>{{ u.username }}</strong></td>
+                            <td><span class="badge bg-info text-dark">{{ u.role }}</span></td>
+                            <td>{{ u.created_at.strftime('%Y-%m-%d') if u.created_at else '—' }}</td>
+                            <td>
+                                {% if u.username != user_session %}
+                                <form action="/users/delete/{{ u.id }}" method="post"
+                                      onsubmit="return confirm('Are you sure you want to delete this user?')">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                                {% else %}
+                                <span class="text-muted small">Logged In</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+
+                        {% if not users %}
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-3">No user data available</td>
+                        </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}API Key Management — Family Microservice{% endblock %}
+{% block content %}
+
+{% if request.query_params.get('msg') %}
+<div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+    ✅ {{ request.query_params.get('msg') }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+{% if request.query_params.get('error') %}
+<div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+    ❌ {{ request.query_params.get('error') }}
+    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+</div>
+{% endif %}
+
+<div class="row mb-4">
+    <div class="col-md-8">
+        <div class="card border-success shadow-sm">
+            <div class="card-header bg-success text-white">Create New Key</div>
+            <div class="card-body">
+                <form action="/api-keys/add" method="post" class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label class="text-white">Family Code</label>
+                        <input type="text" name="family_code" class="form-control" placeholder="e.g. family_001" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-white">Quota</label>
+                        <input type="number" name="quote" class="form-control" value="1000" min="1">
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-success w-100">➕ Generate</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4 d-flex align-items-center justify-content-end">
+        <form action="/maintenance/reindex" method="post"
+              onsubmit="return confirm('This will temporarily lock the database for optimization. Are you sure?')">
+            <button type="submit" class="btn btn-outline-secondary btn-sm">
+                ⚡ Reindex Database
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">API Key Management System</h5>
+        <form class="d-flex" method="get" action="/api-keys">
+            <input type="text" name="family_code" class="form-control form-control-sm me-2"
+                   placeholder="Filter by Family Code" value="{{ family_code }}">
+            <button class="btn btn-light btn-sm" type="submit">Filter</button>
+        </form>
+    </div>
+    <div class="card-body p-0">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Family Code</th>
+                    <th>API Key (Hide/Show)</th>
+                    <th>Usage / Quota</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for key in keys %}
+                <tr>
+                    <td><strong>{{ key.family_code }}</strong></td>
+                    <td>
+                        <div class="input-group input-group-sm" style="max-width: 320px;">
+                            <input type="password" class="form-control bg-light font-monospace"
+                                   id="key-{{ loop.index }}" value="{{ key.api_key }}" readonly>
+                            <button class="btn btn-outline-secondary"
+                                    onclick="toggleView('key-{{ loop.index }}')">👁️</button>
+                            <button class="btn btn-outline-primary"
+                                    onclick="copyKey('key-{{ loop.index }}', this)">Copy</button>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <small>{{ key.usage }} / {{ key.quote }}</small>
+                            <div class="progress flex-grow-1" style="height:6px; min-width:60px;">
+                                {% set pct = [((key.usage / key.quote) * 100)|int, 100]|min %}
+                                <div class="progress-bar {{ 'bg-danger' if (key.usage / key.quote) >= 0.9 else 'bg-success' }}"
+                                     style="width: '{{ pct }} %'; ">
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge {{ 'bg-success' if key.is_active else 'bg-danger' }}">
+                            {{ "Active" if key.is_active else "Inactive" }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <form action="/api-keys/recreate/{{ key.api_key }}" method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('Are you sure you want to reset this key? The old key will be invalidated immediately.')">
+                                <button type="submit" class="btn btn-warning" title="Reset">🔄</button>
+                            </form>
+                            <form action="/api-keys/delete/{{ key.api_key }}" method="post"
+                                  class="d-inline"
+                                  onsubmit="return confirm('⚠️ WARNING: Are you sure you want to permanently delete this key?')">
+                                <button type="submit" class="btn btn-danger" title="Delete">🗑️</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+
+                {% if not keys %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">No API Key records found</td>
+                </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+function toggleView(id) {
+    const input = document.getElementById(id);
+    input.type = input.type === 'password' ? 'text' : 'password';
+}
+
+async function copyKey(id, btn) {
+    const input = document.getElementById(id);
+    try {
+        await navigator.clipboard.writeText(input.value);
+        const original = btn.innerHTML;
+        btn.innerHTML = '✅';
+        btn.classList.replace('btn-outline-primary', 'btn-success');
+        setTimeout(() => {
+            btn.innerHTML = original;
+            btn.classList.replace('btn-success', 'btn-outline-primary');
+        }, 1500);
+    } catch (err) {
+        input.type = 'text';
+        input.select();
+        document.execCommand('copy');
+        input.type = 'password';
+        alert('Key copied to clipboard!');
+    }
+}
+</script>
+{% endblock %}

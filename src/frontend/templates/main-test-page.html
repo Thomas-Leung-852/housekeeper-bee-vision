@@ -1,0 +1,27 @@
+<table>
+    <tr>
+        <td><button onclick="showOcrDialog">OCR</button></td>
+    </tr>
+    <tr><td><button onclick="showObjDetectDialog" >Object detection</button></td></tr>
+    <tr><td><input type="text" id="result"></td></tr>
+</table>
+
+<div id="ocr_dialog">
+    <p>ocr contenet</p>
+    <button onclick="updateResult(this.commaText)">close</button>
+</div>
+
+<div id="object_detection_dialog">
+    <p>object detection contenet</p>
+    <button onclick="updateResult(this.commaText)">close</button>
+</div>
+
+<script>
+    function updateResult(commaText){
+        element = document.getDocumentById("result");
+
+        originText = element.value();
+
+        element.style.innerText = originText.join(',', commaText);
+    }
+</script>

@@ -1,0 +1,12 @@
+# Cable Detection Dataset
+path: {your Project folder}/datasets/v1
+train: train/images
+val: val/images
+
+# Number of classes
+nc: 1
+
+# Class names
+names:
+  0: Type A-C USB Cable
+  

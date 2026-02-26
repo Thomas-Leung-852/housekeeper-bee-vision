@@ -1,0 +1,12 @@
+# 1. The root directory of your dataset
+path: C:/housekeeper-bee-vision/training/method 2/extra frames/dataset_images/v1 
+
+# 2. Relative paths from 'path' to the images
+train: train/images
+val: val/images
+test:  # Optional: can leave blank
+
+# 3. Class names
+names:
+  0: Type A-C USB cable
+  

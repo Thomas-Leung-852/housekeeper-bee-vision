@@ -1,0 +1,263 @@
+body{
+	padding-top: 65px;	
+}
+
+
+#image-container {
+	overflow: hidden;
+	width: 100%;
+	max-width: 600px;
+	height: 400px;
+	border: 2px solid #ccc;
+	position: relative;
+}
+
+#largeImg {
+	transition: transform 0.3s ease;
+	cursor: grab;
+	position: absolute;
+	top: 0;
+	left: 0;
+}
+
+.count {
+	padding-top: 10px;
+	text-align: right;
+}
+
+/************************************************************************************/
+/* 								card for ACCOUNT summary			   			    */
+/************************************************************************************/
+.card {
+    background-color: #5f4948;
+}
+
+.card span{
+    color: #ffffff;
+}
+
+.card i{
+    color: #ffffff;
+}
+
+.card p{
+    color: #000;
+}
+
+/************************************************************************************/
+/* 								pie chart											*/
+/************************************************************************************/
+
+.progress-circle {
+         position: relative;
+         width: 200px;
+         height: 200px;
+         border-radius: 50%;
+         background: conic-gradient(
+             var(--progress-color, #ff69b4) 0%,
+             var(--progress-color, #ff69b4) var(--progress, 0%),
+             #e0e0e0 var(--progress, 0%),
+             #e0e0e0 100%
+         );
+		border: 1px solid var(--progress-color);
+		box-shadow: 0px 0px 15px var(--progress-color),
+					0px 0px 15px var(--progress-color) inset;
+      }
+
+.progress-circle::before {
+          content: '';
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          width: 150px;
+          height: 150px;
+          border-radius: 50%;
+          background: white;
+          transform: translate(-50%, -50%);
+          box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+		  border: 1px solid cyan;
+      }
+
+.progress-text {
+          position: absolute;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          font-size: 24px;
+          color: #333;
+      }
+      
+/************************************************************************************/
+/* 					card for storage location and storage box (#666666)						*/
+/************************************************************************************/
+.card2 {
+	background: #547792;
+	border-radius: 10px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+	padding: 15px;
+	margin: 10px 10px 10px 10px;
+	/* margin-bottom: 15px; */
+	position: relative;
+	color: #ffffff;
+}
+
+.card2_title {
+	font-size: 18px;
+	font-weight: bold;
+	color: #ffffff;
+	margin-top: 10px;
+}
+.
+.card2_subtitle {
+	font-size: 14px;
+	color: #ffffff;
+	margin-top: 20px;
+	margin-bottom: 15px;
+}
+
+.status {
+	font-weight: bold;
+	margin-bottom: 10px;
+}
+
+.images {
+	display: flex;
+	margin: 10px 0px;
+}
+
+.images img {
+	width: 350px;
+	margin: 10px 10px 10px 10px;
+	border-radius: 8px;
+}
+
+.card2_icons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 10px;
+	margin-bottom: 10px;
+}
+
+.card2_icons i{
+	padding: 0px;
+	vertical-align: top;
+	color:#fff;
+	font-size: 14pt;
+}
+
+.card2_icons a{
+	width: 24px;
+	height: 24px;
+	cursor: pointer;
+	transition: transform 0.2s;
+}
+
+.card2_icons a:hover {
+	transform: scale(1.1);
+}
+
+.status.completed {
+	color: #4caf50;
+}
+
+.status.pending {
+	color: #f39c12;
+}
+
+.status.cancelled {
+	color: #e74c3c;
+}
+
+@media(max-width:600px){
+	
+	.card2 {
+			padding: 10px;
+	}
+		
+	.card2_title {
+			font-size: 16px;
+			color: #fff;
+	}
+	
+	.card2_subtitle {
+			font-size: 14px;
+			color: #fff;
+	}
+		
+	.details, .remark {
+			font-size: 14px;
+	}
+		
+	.images {
+			display: flex;
+			justify-content: space-between;
+			margin: 10px 0;
+	}
+	
+	.images img {
+			width: 160px;
+			margin: 3px 3px 3px 3px;
+			margin-bottom: 0px;
+	}
+}
+
+.card2_triangle {
+            position: absolute;
+            top: 100px; /* Adjust vertical position */
+            right: -25px; /* Adjust horizontal position */
+            width: 0;
+            height: 0;
+            border-left: 50px solid transparent;
+            border-right: 50px solid transparent;
+            border-bottom: 50px solid #4caf502f; /* Triangle color */
+            transform: rotate(270deg);
+        }
+     
+.card2_triangle span{
+	font-family:copperplate;
+	position: absolute;
+	top: 30px;
+	right: -30px;
+	color: #ffffff5f;
+	text-wrap: nowrap;
+	/* transform: rotate(90deg); */
+}   
+/************************************************************************************/
+/* 									Progress Bar 									*/
+/************************************************************************************/
+.progress-bar-container {
+	font-size: 10pt;
+	width: 50%;
+	height: 15px;
+	background-color: #ddddbb;
+	border-radius: 10px;
+	overflow: hidden;
+	/* box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1); */
+	margin-top: 10px;
+}
+
+.progress-bar {
+	height: 15px;
+	width: var(--val,0%); /* Change this value to represent progress */
+	background-color: var(--clr, #4caf50);
+	/* text-align: center; */
+	line-height: 15px;
+	color: white;
+	border-radius: 10px;
+	transition: width 0.4s ease;
+	padding-left: 10px; /* Padding for left alignment */
+	box-sizing: border-box; /* Include padding in width */
+	
+}
+
+.progress-bar-text {
+	position: absolute;
+	width: 50%;
+	margin-left: 1px;
+	text-align: center;
+	color: #333;
+}
+
+
+
+

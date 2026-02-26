@@ -1,0 +1,31 @@
+# Web framework & server
+fastapi
+uvicorn[standard]
+
+# Middleware & sessions
+starlette
+itsdangerous
+python-multipart
+
+# Templating
+jinja2
+
+# Database
+sqlalchemy
+
+# Password hashing
+# Dropped passlib entirely — it is incompatible with bcrypt 4.x
+# Using bcrypt directly instead
+bcrypt==4.0.1
+
+# SSL self-signed cert support
+pyOpenSSL
+
+# AI / Computer Vision
+ultralytics
+opencv-python-headless
+numpy
+httpx
+
+easyocr
+opencv-python-headless

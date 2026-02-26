@@ -1,0 +1,518 @@
+/* Graphite */
+@import url('/static/css/common.css');
+
+body {
+	background-color: #353535;
+	font-size: 18px;
+	font-family: Verdana, sans-serif;
+	color: #a1a1a1;
+	padding: 5px;
+}
+
+@media only screen and (max-width: 900px) {
+	.one {
+		display: none;
+	}
+}
+
+.disable-dbl-tap-zoom {
+	touch-action: manipulation;
+}
+
+/* Table :: List*/
+.tlb_list {
+	border-collapse: collapse;
+	width: 98%;
+	border: 0px solid;
+	padding: 5px;
+	margin-left: auto;
+	margin-right: auto;
+	color: #a1a1a1;
+}
+
+.tlb_list tr.tlb_list_tr_b{
+	border-bottom: 1pt solid #FBF5F4;	
+}
+
+.tlb_list th.tlb_list_th {
+	background: #FBF5F4;
+	text-align: center;
+	color: #353535;
+	padding: 5px 0px 5px 0px;
+	margin: 0px 0px 00px 0px;
+}
+
+.tlb_list td {
+	padding: 2px;
+	height: 30px;
+}
+
+/* Table :: input form */
+.tlb_frm {
+	border-collapse: collapse;
+	width: 95%;
+	border: 0px solid;
+	padding: 10px;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.tlb_frm tr.tlb_list_tr_b{
+	border-bottom: 1pt solid #FBF5F4;
+}
+
+.tlb_frm td {
+	border: 0px solid;
+	padding: 2px;
+	padding-bottom: 10px;
+}
+
+.tlb_frm td.tlb_frm_btns {
+	text-align: center;
+}
+
+.tlb_frm td.tlb_frm_title {
+	text-align: left;
+	color: #a1a1a1;
+	font-size: 14px;
+	white-space: nowrap;
+	white-space: pre;
+	width:50px;
+}
+
+.tlb_frm td.tlb_frm_text {
+	text-align: left;
+	color: #a1a1a1;
+	font-size: 14px;
+	white-space: nowrap;
+	white-space: pre;
+}
+
+.tlb_frm td.tlb_frm_error_1 {
+	text-align: center;
+	color: #f00;
+	font-size: 14px;
+	font-weight: bold;
+	vertical-align: middle;
+}
+
+.tlb_frm td.tlb_frm_error_msg {
+	text-align: right;
+	color: #f00;
+	font-size: 14px;
+	font-weight: bold;
+	vertical-align: text-top;
+	height: 50px;
+}
+
+.tlb_frm td.tlb_frm_header {
+	text-align: left;
+	width: 100%;
+	color: #a1a1a1;
+	font-size: 18px;
+	font-weight: bold;
+}
+
+.tlb_frm td.tlb_frm_field {
+	text-align: left;
+	width: 55%;
+	vertical-align: text-top;
+}
+
+.tlb_frm td.tlb_frm_space {
+	width: 15px;
+}
+
+input.frm_field {
+	text-align: left;
+	font-size: 16px;
+	color: #212121;
+	width: 100%;
+	border: 0px solid #FBF5F4;
+	background: #FBF5f4;
+	border-radius: 30px;
+	height: 30px;
+	padding: 15px;
+	-webkit-box-sizing: border-box; /* Safari/Chrome, other WebKit */
+	-moz-box-sizing: border-box; /* Firefox, other Gecko */
+	box-sizing: border-box; /* Opera/IE 8+ */
+}
+
+input.frm_field_readonly {
+	text-align: left;
+	font-size: 16px;
+	color: #c5c5c5;
+	width: 100%;
+	border: 0px solid #FBF5f4;
+	background: #FBF5f4;
+	border-radius: 30px;
+	height: 30px;
+	padding: 15px;
+	-webkit-box-sizing: border-box; /* Safari/Chrome, other WebKit */
+	-moz-box-sizing: border-box; /* Firefox, other Gecko */
+	box-sizing: border-box; /* Opera/IE 8+ */
+}
+
+select {
+	width: 100%;
+	color: #353535;
+	background-color:#FBF5F4;
+	font-size: 16px;
+	border-radius: 10px;
+}
+
+textarea {
+	font-size: 16px;
+	color: #353535;
+	width: 100%;
+	border: 0px solid #FBF5F4;
+	background: #FBF5F4;
+	border-radius: 10px;
+	padding: 15px;
+	-webkit-box-sizing: border-box; /* Safari/Chrome, other WebKit */
+	-moz-box-sizing: border-box; /* Firefox, other Gecko */
+	box-sizing: border-box; /* Opera/IE 8+ */
+}
+
+input:focus {
+	outline: none !important;
+	border: 1px solid #FBF5F4;
+	box-shadow: 0 0 10px #719ECE;
+}
+
+input[type=button], input[type=submit], input[type=reset], .customBtn {
+	background-color: #0A0100;
+	border-color: #0A0100;
+	font-size: 16px;
+	color: #a1a1a1;
+	border-radius: 20px;
+	padding: 5px 30px 5px 30px;
+	margin: 20px 20px 20px 20px;
+	border: 0;
+	box-shadow: none;
+}
+
+input[type="file"] {
+	display: none;
+}
+
+.custom-file-upload {
+	border: 0px solid #ccc;
+	display: inline-block;
+	padding: 6px 12px;
+	cursor: pointer;
+}
+
+p.info_msg{
+	color: #a1a1a1;
+	font-size: 12;
+	font-style: italic;
+}
+
+
+/* error message */
+p.err_msg {
+	color: #f00;
+	font-size: 14;
+	font-weight: bold;
+}
+
+/* placeholer */
+::placeholder {
+	font-style: italic;
+	color: #abb0bc;
+	opacity: 0.5;
+	color: #abb0bc; /* Firefox */
+}
+
+::-ms-input-placeholder { /* Edge 12 -18 */
+	color: #abb0bc;
+	font-style: italic;
+}
+
+span.sp_title{
+	color:#FBF5F4;
+	font-size: 16;
+	padding:10px;"
+}
+
+span.span_sm{
+	color:#F0F9FF;
+	font-size: 10pt;
+	padding:10px;"
+}
+
+/* login page */
+
+table.login_table{
+	width:100%;
+	height:90%;
+	padding: 0px 0px 0px 0px;
+	margin: 0px 0px 0px 0px;
+	border-spacing: 10px;
+}
+
+td.login_table_td_1{
+	background-image: url("/images/login_00.jpg");
+	background-repeat: repeat-x;
+}
+
+td.login_table_td_2{
+	background-image: url("/images/login_01.jpg");
+	background-repeat: repeat-x;
+}
+
+div.bg_div{
+	padding: 0px 0px 0px 0px;
+	margin: 0px 0px 0px 0px;	
+	border-spacing: 10px;
+}
+
+body, html{
+	color:##FBF5F4;
+	background-color:#353535;
+}
+
+a {
+	font-size:12pt;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+}
+/* Table List */
+table.tbe_list {
+	width:90%; 
+	color:#FBF5F4; 
+	border-spacing: 30px;
+border-collapse: collapse;
+} 
+
+tr.tbe_list_tr{
+	border: 1px solid black;
+	color:#FBF5F4; 
+}
+
+td.tbe_list_td{
+	border: 1px solid black;
+	color:#FBF5F4; 
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+td.tbe_list_td2{
+	border: 0px solid black;
+	color:#FBF5F4; 
+  padding-top: 5px;
+  padding-bottom: 5px;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
+.version {
+	color:#605e62;
+	font-size:7pt;
+	padding-left: 5px;
+}
+
+.icons{
+	 color:#FBF5F4;
+	 font-size:16pt;
+	 vertical-align: middle;
+}
+
+.icons_1{
+	 color:rgba(255, 255, 255, 0.7);
+	 optical:0.5;
+	 font-size:12pt;
+	 vertical-align: middle;
+}
+
+/* awsome font :: begin */
+.icon-stack {
+      position: relative;
+      display: inline-block;
+      width: 1em;
+      height: 1.25em;
+      line-height: 0em;
+      vertical-align: middle;
+    }
+    .icon-stack-05x,
+    .icon-stack-1x,
+    .icon-stack-2x,
+    .icon-stack-3x {
+      position: absolute;
+      left: 0;
+      width: 100%;
+      text-align: center;
+    }
+    .icon-stack-05x {
+      font-size: 0.75em;
+    }
+    .icon-stack-1x {
+      font-size: 1.0em;
+    }
+    .icon-stack-2x {
+      font-size: 1.25em;
+    }
+    .icon-stack-3x {
+      font-size: 2em;
+    }
+.right_align { padding-left:5px; }
+/* awsome font :: end */
+
+a {
+  color: #a1a1a1;
+}
+
+a.link_white{
+	/* a1a1a1 */
+  color: #fff;
+}
+
+.tbl_header
+{
+	background-color: #353535;
+	padding: 0px;
+}
+
+.tbl_header tr.tbl_header_tr, td.tbl_header_td
+{
+	background-color: #353535;
+}
+
+button{
+  color: #a1a1a1;
+}
+
+tr.toolbar_bg{
+	background-color:#353535;;
+}
+
+input.hidden_input{
+	width:0px; 
+	border:0px; 
+	background-color:#353535
+}
+
+i.toolbar_refresh{
+	font-size:18px;
+	color:#FBF5F4
+}
+
+/************************************************************************************/
+/* 					card for storage location and storage box 						*/
+/************************************************************************************/
+.card2 {
+	background: #3C3C4C;
+	border-radius: 10px;
+	box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+	padding: 15px;
+	margin: 10px 10px 10px 10px;
+	/* margin-bottom: 15px; */
+	position: relative;
+	color: #ffffff;
+}
+
+/************************************************************************************/
+/* 					Text Area for show Linux command and result						*/
+/************************************************************************************/
+.msg-area {
+  background-color: #584D4B; 
+  color: #fff;         
+  padding: 10px;
+  margin: 5px;
+  border-radius: 10px;
+}
+
+/************************************************************************************/
+/* 					Dialog box :: 1st Design										*/
+/************************************************************************************/
+
+.modal-card-body span{
+	color: #2e2e2e;
+}
+
+/************************************************************************************/
+/* 					Dialog box :: 2nd Design										*/
+/************************************************************************************/
+.dialog-overlay {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent overlay */
+	display: none;
+	justify-content: center;
+	align-items: center;
+	z-index: 999; /* Overlay below dialog */
+}
+
+.dialog {
+	background-color: #F5F5F5; /* Light dialog background */
+	border: 1px solid #B0B0B0; /* Border color */
+	border-radius: 8px;
+	width: 300px;
+	padding: 20px;
+	box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+	position: relative;
+	z-index: 1000; /* Ensure the dialog is above the overlay */
+}
+
+.dialog h2 {
+	color: #003366; /* Heading color */
+	margin: 0; /* Remove default margin */
+}
+
+.dialog p {
+	margin: 10px 0;
+	font-size: 14px; /* Text size for clarity */
+	color: #003366;
+}
+
+.button-container {
+	display: flex;
+	justify-content: space-between; /* Space buttons evenly */
+	margin-top: 20px; /* Space above buttons */
+}
+
+.dialog-button {
+	background-color: #007BFF; /* Primary button color */
+	color: #FFFFFF; /* Button text color */
+	border: none;
+	border-radius: 4px;
+	padding: 10px 15px;
+	cursor: pointer;
+	font-size: 16px;
+	flex: 1; /* Allow buttons to grow equally */
+	margin: 0 5px; /* Space between buttons */
+	transition: background-color 0.3s; /* Smooth color transition */
+}
+
+.dialog-button:hover {
+	background-color: #0056b3; /* Darker shade on hover */
+}
+
+.dialog-button.cancel {
+	background-color: #B0B0B0; /* Cancel button color */
+}
+
+.dialog-button.cancel:hover {
+	background-color: #A0A0A0; /* Darker shade on hover */
+}
+
+.trigger-button {
+	background-color: #28a745; /* Green trigger button color */
+	color: #FFFFFF; /* Button text color */
+	border: none;
+	border-radius: 4px;
+	padding: 10px 15px;
+	cursor: pointer;
+	font-size: 16px;
+	transition: background-color 0.3s; /* Smooth color transition */
+}
+
+.trigger-button:hover {
+	background-color: #218838; /* Darker shade on hover */
+}

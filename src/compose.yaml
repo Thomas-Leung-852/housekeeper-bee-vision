@@ -1,0 +1,37 @@
+name: housekeeper-bee-vision
+
+services:
+  # ──────────────────────────────────────────────────────────────
+  # Python FastAPI — EVERYTHING in ONE service!
+  # Object Detection (YOLO) + OCR (EasyOCR)
+  # ──────────────────────────────────────────────────────────────
+  api:
+    build: ./backend
+    image: housekeeper-bee-vision:latest
+    container_name: housekeeper-bee-vision
+    networks:
+      - housekeeper-network
+    ports:
+      - "8000:8000"
+    volumes:
+      # All paths relative to compose.yaml location (root folder)
+      - ./backend:/app
+      - ./frontend:/app/frontend
+      - ./data:/app/data
+      - ./ssl:/app/ssl
+      # Cache EasyOCR models
+      - easyocr-models:/root/.EasyOCR
+    environment:
+      - DATABASE_URL=sqlite:////app/data/housekeeper-bee-vision.db
+      - TEMPLATE_DIR=/app/frontend/templates
+      - SECRET_KEY=change-me-in-production
+      - YOLO_CONFIG_DIR=/tmp/Ultralytics
+      - HTTPS_ONLY=true
+    restart: no
+
+networks:
+  housekeeper-network:
+    external: true
+
+volumes:
+  easyocr-models:

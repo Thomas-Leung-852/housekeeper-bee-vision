@@ -1,0 +1,738 @@
+{% extends "base.html" %}
+{% block content %}
+   <style>
+        #videoContainer {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 20px auto;
+        }
+        
+        #video {
+            position: absolute;
+            width: 0px;
+            display: none;
+        }
+        
+        #canvas {
+            width: 100%;
+            display: block;
+            border-radius: 10px;
+            background: #000;
+            touch-action: none;
+            /* Safari-specific touch handling */
+            /* -webkit-user-select: none; */
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+        }
+        
+        .info-text {
+            color: #a1a1a1;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+        
+        /* Override button styles for better UX */
+        input[type=button]:disabled,
+        input[type=submit]:disabled,
+        input[type=reset]:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        /* Book List Styles */
+        .book-list {
+            margin-top: 20px;
+        }
+        
+        .book-item {
+            background: #3C3C4C;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .book-number {
+            color: #00ffff;
+            font-weight: bold;
+            font-size: 16px;
+            min-width: 40px;
+        }
+        
+        .book-text {
+            flex: 1;
+            color: #FBF5F4;
+            font-size: 14px;
+            padding: 8px;
+            background: #584D4B;
+            border-radius: 5px;
+            border: 1px solid transparent;
+            cursor: text;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+        
+        .book-text:focus {
+            outline: none;
+            border-color: #00ffff;
+            background: #665D5B;
+        }
+        
+        .book-controls {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .btn-small {
+            background: #584D4B;
+            color: #FBF5F4;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .btn-small:hover:not(:disabled) {
+            background: #665D5B;
+        }
+        
+        .btn-small:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        #debugInfo {
+            background: #584D4B;
+            color: #fff;
+            padding: 5px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 11px;
+            font-family: monospace;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+    </style>
+
+<div class="card2">
+    <h2 style="color: #FBF5F4; margin-top: 0;">📚 OCR Scanner</h2>
+    
+    <!-- API Configuration -->
+    <table class="tlb_frm">
+        <tr>
+            <td class="tlb_frm_title">API Endpoint:</td>
+            <td class="tlb_frm_field">
+                <input type="text" id="apiUrl" class="frm_field" value="">
+            </td>
+        </tr>
+        <tr>
+            <td class="tlb_frm_title">API Key:</td>
+            <td class="tlb_frm_field">
+                <input type="password" id="apiKey" class="frm_field" placeholder="sk_...">
+            </td>
+        </tr>
+        <tr>
+            <td class="tlb_frm_title">Family Code:</td>
+            <td class="tlb_frm_field">
+                <input type="text" id="familyCode" class="frm_field" value="FAM_001">
+            </td>
+        </tr>
+        <tr>
+            <td class="tlb_frm_title">Language:</td>
+            <td class="tlb_frm_field">
+                <select id="language">
+                    <option value="eng">English</option>
+                    <option value="chi_tra">Traditional Chinese (繁體中文)</option>
+                    <!--
+                    <option value="chi_sim">Simplified Chinese (简体中文)</option>
+                    <option value="jpn">Japanese (日本語)</option>
+                    <option value="kor">Korean (한국어)</option>
+                    -->
+                </select>
+            </td>
+        </tr>
+    </table>
+    
+    <p class="info-text">
+        <strong>Workflow:</strong> Start Camera → Position Book → Take Snapshot → Draw ROI → OCR → Continue (next book) or Finish (done)
+    </p>
+    
+    <div id="debugInfo"></div>
+    
+    <!-- Camera View -->
+    <div id="videoContainer">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas" width="640" height="480"></canvas>
+    </div>
+    
+    <!-- Control Buttons -->
+    <div style="text-align: center;">
+        <input type="button" value="Start Camera" onclick="startCamera()" id="btnStart">
+        <input type="button" value="Take Snapshot" onclick="takeSnapshot()" id="btnSnap" disabled>
+        <input type="button" value="Cancel" onclick="cancelSnapshot()" id="btnCancel" disabled>
+        <input type="button" value="OCR" onclick="runOCR()" id="btnOCR" disabled>
+        <input type="button" value="Continue" onclick="continueScanning()" id="btnContinue" disabled>
+        <input type="button" value="Finish" onclick="finish()" id="btnFinish" disabled>
+    </div>
+    
+    <!-- Book List -->
+    <div class="book-list" id="bookList" style="display: none;">
+        <h3 style="color: #FBF5F4;">Scanned Books</h3>
+        <div id="bookItems"></div>
+        
+        <div style="text-align: center; margin-top: 15px;">
+            <input type="button" value="Copy All Text" onclick="copyAllBooks()">
+            <input type="button" value="Clear All" onclick="clearAllBooks()">
+        </div>
+    </div>
+</div>
+
+<script>
+var video = document.getElementById('video');
+var canvas = document.getElementById('canvas');
+var ctx = canvas.getContext('2d');
+var debugInfo = document.getElementById('debugInfo');
+
+// State management
+var state = 'idle';
+var isLive = false;
+var snapshot = null;
+var regions = [];
+var books = [];
+var frameCount = 0;
+
+// Drawing state
+var isDrawing = false;
+var dragIndex = -1;
+var startX, startY, dragOffsetX, dragOffsetY;
+var longPressTimer = null;
+
+function log(msg) {
+    console.log(msg);
+    debugInfo.style.display = 'block';
+    debugInfo.innerHTML += msg + '<br>';
+    debugInfo.scrollTop = debugInfo.scrollHeight;
+}
+
+function updateButtons() {
+    var btnStart = document.getElementById('btnStart');
+    var btnSnap = document.getElementById('btnSnap');
+    var btnCancel = document.getElementById('btnCancel');
+    var btnOCR = document.getElementById('btnOCR');
+    var btnContinue = document.getElementById('btnContinue');
+    var btnFinish = document.getElementById('btnFinish');
+    
+    btnStart.disabled = true;
+    btnSnap.disabled = true;
+    btnCancel.disabled = true;
+    btnOCR.disabled = true;
+    btnContinue.disabled = true;
+    btnFinish.disabled = true;
+    
+    if (state === 'idle') {
+        btnStart.disabled = false;
+    } else if (state === 'preview') {
+        btnSnap.disabled = false;
+    } else if (state === 'snapshot') {
+        btnCancel.disabled = false;
+        btnOCR.disabled = regions.length === 0;
+    } else if (state === 'ocr_complete') {
+        btnContinue.disabled = false;
+        btnFinish.disabled = false;
+    }
+}
+
+// ============================================================================
+// Camera Functions
+// ============================================================================
+
+function startCamera() {
+
+    log('📷 Requesting camera...');
+    
+    navigator.mediaDevices.getUserMedia({
+        video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            facingMode: { ideal: "environment" }
+        }
+    }).then(function(stream) {
+        log('✅ Camera granted');
+        video.srcObject = stream;
+        
+        // SAFARI FIX: Explicitly call play()
+        video.play().then(function() {
+            log('▶️ Video playing');
+        }).catch(function(err) {
+            log('⚠️ Play failed: ' + err.message);
+        });
+        
+        video.onloadedmetadata = function() {
+            log('📐 Video ready: ' + video.videoWidth + 'x' + video.videoHeight);
+            
+            isLive = true;
+            state = 'preview';
+            updateButtons();
+            renderLoop();
+        };
+        
+    }).catch(function(err) {
+        log('❌ Camera error: ' + err.message);
+        alert('Camera error: ' + err.message);
+    });
+}
+
+function renderLoop() {
+    if (!isLive) return;
+    
+    frameCount++;
+    
+    // SAFARI FIX: Check video state before drawing
+    if (video.readyState >= 2) {
+        try {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            drawRegionBoxes();
+        } catch (err) {
+            if (frameCount < 5) {
+                log('⚠️ Draw error: ' + err.message);
+            }
+        }
+    }
+    
+    requestAnimationFrame(renderLoop);
+}
+
+function takeSnapshot() {
+    if (!isLive) return;
+    
+    log('📸 Snapshot');
+    isLive = false;
+    snapshot = canvas.toDataURL('image/jpeg', 0.95);
+    state = 'snapshot';
+    updateButtons();
+    
+    var img = new Image();
+    img.onload = function() {
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        drawRegionBoxes();
+    };
+    img.src = snapshot;
+}
+
+function cancelSnapshot() {
+    log('↩️ Cancel');
+    snapshot = null;
+    regions = [];
+    isLive = true;
+    state = 'preview';
+    updateButtons();
+    renderLoop();
+}
+
+function continueScanning() {
+    log('➡️ Continue');
+    snapshot = null;
+    regions = [];
+    isLive = true;
+    state = 'preview';
+    updateButtons();
+    renderLoop();
+}
+
+function finish() {
+    log('🏁 Finish');
+    
+    if (video.srcObject) {
+        video.srcObject.getTracks().forEach(function(t) { t.stop(); });
+        video.srcObject = null;
+    }
+    
+    isLive = false;
+    snapshot = null;
+    regions = [];
+    state = 'idle';
+    
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    updateButtons();
+    alert('Scanning complete! ' + books.length + ' books scanned.');
+}
+
+// ============================================================================
+// Drawing Functions
+// ============================================================================
+function drawRegionBoxes() {
+    for (var i = 0; i < regions.length; i++) {
+        var r = regions[i];
+        ctx.strokeStyle = '#00ffff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+        
+        ctx.fillStyle = '#00ffff';
+        ctx.fillRect(r.x, r.y - 18, 50, 18);
+        
+        ctx.fillStyle = '#353535';
+        ctx.font = 'bold 12px Arial';
+        ctx.fillText('ROI ' + (i + 1), r.x + 5, r.y - 5);
+    }
+}
+
+function redrawCanvas() {
+    if (snapshot) {
+        var img = new Image();
+        img.onload = function() {
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            drawRegionBoxes();
+        };
+        img.src = snapshot;
+    }
+}
+
+// ============================================================================
+// Touch/Mouse Event Handlers - SAFARI COMPATIBLE
+// ============================================================================
+function getCoords(e) {
+    var rect = canvas.getBoundingClientRect();
+    var scaleX = canvas.width / rect.width;
+    var scaleY = canvas.height / rect.height;
+    
+    var clientX, clientY;
+    
+    // Safari touchend: touches array is empty, use changedTouches
+    if (e.touches && e.touches.length > 0) {
+        clientX = e.touches[0].clientX;
+        clientY = e.touches[0].clientY;
+    } else if (e.changedTouches && e.changedTouches.length > 0) {
+        clientX = e.changedTouches[0].clientX;
+        clientY = e.changedTouches[0].clientY;
+    } else {
+        // Mouse event
+        clientX = e.clientX;
+        clientY = e.clientY;
+    }
+    
+    //log('  🔢 clientX=' + clientX + ', clientY=' + clientY + ', scaleX=' + scaleX.toFixed(2) + ', scaleY=' + scaleY.toFixed(2));
+    
+    return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+    };
+}
+
+// SAFARI FIX: Add event listeners with explicit passive: false
+canvas.addEventListener('touchstart', handleStart, { passive: false });
+canvas.addEventListener('touchmove', handleMove, { passive: false });
+canvas.addEventListener('touchend', handleEnd, { passive: false });
+canvas.addEventListener('touchcancel', handleEnd, { passive: false });
+canvas.addEventListener('mousedown', handleStart);
+canvas.addEventListener('mousemove', handleMove);
+canvas.addEventListener('mouseup', handleEnd);
+canvas.addEventListener('contextmenu', function(e) { e.preventDefault(); });
+
+function handleStart(e) {
+    log('👆 handleStart called, state=' + state);
+    
+    if (state !== 'snapshot') {
+        log('  ❌ Blocked: not in snapshot state');
+        return;
+    }
+    
+    e.preventDefault();
+    log('  ✅ preventDefault() called');
+    
+    var coords = getCoords(e);
+    var x = coords.x;
+    var y = coords.y;
+    log('  📍 Coords: x=' + Math.round(x) + ', y=' + Math.round(y));
+    
+    dragIndex = -1;
+    for (var i = 0; i < regions.length; i++) {
+        var r = regions[i];
+        if (x > r.x && x < r.x + r.w && y > r.y && y < r.y + r.h) {
+            dragIndex = i;
+            break;
+        }
+    }
+    
+    if (dragIndex !== -1) {
+        log('  🎯 Hit existing ROI ' + (dragIndex + 1));
+        dragOffsetX = x - regions[dragIndex].x;
+        dragOffsetY = y - regions[dragIndex].y;
+        
+        longPressTimer = setTimeout(function() {
+            log('🗑️ Delete ROI ' + (dragIndex + 1));
+            regions.splice(dragIndex, 1);
+            dragIndex = -1;
+            redrawCanvas();
+            updateButtons();
+            if (navigator.vibrate) navigator.vibrate(50);
+        }, 600);
+    } else {
+        log('  ✏️ Start drawing new ROI');
+        startX = x;
+        startY = y;
+        isDrawing = true;
+        log('  isDrawing=' + isDrawing);
+    }
+}
+
+function handleMove(e) {
+    if (state !== 'snapshot') return;
+    e.preventDefault();
+    
+    var coords = getCoords(e);
+    var x = coords.x;
+    var y = coords.y;
+    
+    if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+    }
+    
+    if (isDrawing) {
+        //log('  ✏️ Drawing... x=' + Math.round(x) + ', y=' + Math.round(y));
+        redrawCanvas();
+        ctx.strokeStyle = '#ff0000';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(startX, startY, x - startX, y - startY);
+    } else if (dragIndex !== -1) {
+        regions[dragIndex].x = x - dragOffsetX;
+        regions[dragIndex].y = y - dragOffsetY;
+        redrawCanvas();
+    }
+}
+
+function handleEnd(e) {
+    log('👆 handleEnd called, state=' + state + ', isDrawing=' + isDrawing);
+    
+    if (state !== 'snapshot') return;
+    e.preventDefault();
+    
+    if (longPressTimer) {
+        clearTimeout(longPressTimer);
+        longPressTimer = null;
+    }
+    
+    if (isDrawing) {
+        var coords = getCoords(e);
+        var w = coords.x - startX;
+        var h = coords.y - startY;
+        
+        log('  📏 Box size: w=' + Math.round(w) + ', h=' + Math.round(h));
+        
+        if (Math.abs(w) > 10 && Math.abs(h) > 10) {
+            regions.push({ x: startX, y: startY, w: w, h: h });
+            log('  ✅ ROI ' + regions.length + ' added');
+            updateButtons();
+        } else {
+            log('  ❌ Box too small (min 10x10)');
+        }
+    }
+    
+    isDrawing = false;
+    dragIndex = -1;
+    redrawCanvas();
+    log('  🔄 Redraw complete');
+}
+
+// ============================================================================
+// OCR Functions
+// ============================================================================
+function runOCR() {
+    if (!snapshot || regions.length === 0) {
+        alert('Draw at least one ROI');
+        return;
+    }
+    
+    var apiUrl = document.getElementById('apiUrl').value.trim();
+    var apiKey = document.getElementById('apiKey').value.trim();
+    var familyCode = document.getElementById('familyCode').value.trim();
+    var language = document.getElementById('language').value;
+    
+    if (!apiKey) {
+        alert('Enter API Key');
+        return;
+    }
+    
+    var btnOCR = document.getElementById('btnOCR');
+    btnOCR.value = 'Processing...';
+    btnOCR.disabled = true;
+    
+    log('🔍 OCR: ' + regions.length + ' regions');
+    
+    var base64Data = snapshot.split(',')[1];
+    var byteChars = atob(base64Data);
+    var byteNums = new Array(byteChars.length);
+    for (var i = 0; i < byteChars.length; i++) {
+        byteNums[i] = byteChars.charCodeAt(i);
+    }
+    var blob = new Blob([new Uint8Array(byteNums)], { type: 'image/jpeg' });
+    
+    var formData = new FormData();
+    formData.append('file', blob, 'snapshot.jpg');
+    formData.append('api_key', apiKey);
+    formData.append('family_code', familyCode);
+    formData.append('language', language);
+    formData.append('regions', JSON.stringify(regions));
+    
+    fetch(apiUrl, { method: 'POST', body: formData })
+    .then(function(res) {
+        if (res.status === 401) throw new Error('Invalid API Key');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+    })
+    .then(function(data) {
+        if (data.status !== 'success') throw new Error(data.message || 'OCR failed');
+        
+        var results = data.results || [];
+        log('✅ Got ' + results.length + ' results');
+        
+        for (var i = 0; i < results.length; i++) {
+            log('  Result ' + (i + 1) + ': "' + results[i] + '"');
+        }
+        
+        var bookText = results.filter(function(t) { return t.trim(); }).join('\n');
+        
+        log('📝 Combined: "' + bookText.substring(0, 50) + '"');
+        
+        if (bookText) {
+            books.push(bookText);
+            log('➕ Added (total: ' + books.length + ')');
+            renderBookList();
+        } else {
+            log('⚠️ Empty text');
+        }
+        
+        state = 'ocr_complete';
+        updateButtons();
+        btnOCR.value = 'OCR';
+    })
+    .catch(function(err) {
+        log('❌ ' + err.message);
+        alert('OCR Error: ' + err.message);
+        btnOCR.value = 'OCR';
+        btnOCR.disabled = false;
+    });
+}
+
+// ============================================================================
+// Book List Functions
+// ============================================================================
+function renderBookList() {
+    log('📋 Render: ' + books.length + ' books');
+    
+    var container = document.getElementById('bookItems');
+    var listContainer = document.getElementById('bookList');
+    
+    container.innerHTML = '';
+    
+    if (books.length === 0) {
+        listContainer.style.display = 'none';
+        return;
+    }
+    
+    listContainer.style.display = 'block';
+    
+    for (var i = 0; i < books.length; i++) {
+        var div = document.createElement('div');
+        div.className = 'book-item';
+        div.innerHTML = 
+            '<div class="book-number">Book ' + (i + 1) + '</div>' +
+            '<div class="book-text" contenteditable="true" data-index="' + i + '" ' +
+            'onblur="updateBookText(' + i + ', this.innerText)">' + 
+            escapeHtml(books[i]) + '</div>' +
+            '<div class="book-controls">' +
+            '<button class="btn-small" onclick="moveBookUp(' + i + ')" ' + (i === 0 ? 'disabled' : '') + '>↑</button>' +
+            '<button class="btn-small" onclick="moveBookDown(' + i + ')" ' + (i === books.length - 1 ? 'disabled' : '') + '>↓</button>' +
+            '<button class="btn-small" onclick="deleteBook(' + i + ')">Del</button>' +
+            '</div>';
+        container.appendChild(div);
+    }
+}
+
+function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+function updateBookText(index, newText) {
+    books[index] = newText;
+    log('✏️ Edit Book ' + (index + 1));
+}
+
+function moveBookUp(index) {
+    if (index === 0) return;
+    var temp = books[index];
+    books[index] = books[index - 1];
+    books[index - 1] = temp;
+    renderBookList();
+}
+
+function moveBookDown(index) {
+    if (index === books.length - 1) return;
+    var temp = books[index];
+    books[index] = books[index + 1];
+    books[index + 1] = temp;
+    renderBookList();
+}
+
+function deleteBook(index) {
+    if (!confirm('Delete Book ' + (index + 1) + '?')) return;
+    books.splice(index, 1);
+    renderBookList();
+}
+
+function clearAllBooks() {
+    if (!confirm('Delete all ' + books.length + ' books?')) return;
+    books = [];
+    renderBookList();
+}
+
+function copyAllBooks() {
+    // Create comma-separated text from all books
+    var allText = books.join(', ');
+    
+    var textarea = document.createElement('textarea');
+    textarea.value = allText;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    
+    try {
+        document.execCommand('copy');
+        alert('Copied: ' + allText);
+    } catch (err) {
+        alert('Copy failed - try selecting text manually');
+    }
+    
+    document.body.removeChild(textarea);
+}
+
+updateButtons();
+</script>
+
+<script>
+// Auto-populate API URL from current page location
+(function() {
+    // Get the base URL from current page
+    var protocol = window.location.protocol;  // 'http:' or 'https:'
+    var host = window.location.host;          // 'example.com:8000' or 'localhost:8000'
+    
+    // Construct API endpoint
+    var apiUrl = protocol + '//' + host + '/api/ocr';
+    
+    // Set the input value
+    document.getElementById('apiUrl').value = apiUrl;
+    
+    console.log('📍 Auto-detected API URL:', apiUrl);
+})();
+</script>
+
+{% endblock %}

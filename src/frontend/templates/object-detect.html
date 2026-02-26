@@ -1,0 +1,619 @@
+{% extends "base.html" %}
+{% block content %}
+    
+    <style>
+        #videoContainer {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 20px auto;
+        }
+        
+        #video {
+            position: absolute;
+            width: 0px;
+            display: none;
+        }
+        
+        #canvas {
+            width: 100%;
+            display: block;
+            border-radius: 10px;
+            background: #000;
+        }
+        
+        #overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            pointer-events: none;
+        }
+        
+        .info-text {
+            color: #a1a1a1;
+            font-size: 14px;
+            margin: 10px 0;
+        }
+        
+        /* Override button styles for better UX */
+        input[type=button]:disabled,
+        input[type=submit]:disabled,
+        input[type=reset]:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+        
+        /* Detection List Styles */
+        .detection-list {
+            margin-top: 20px;
+        }
+        
+        .detection-item {
+            background: #3C3C4C;
+            padding: 12px;
+            margin: 8px 0;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        
+        .detection-label {
+            flex: 1;
+            color: #FBF5F4;
+            font-size: 16px;
+            font-weight: bold;
+        }
+        
+        .detection-count {
+            color: #00ffff;
+            font-weight: bold;
+            font-size: 14px;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        .btn-small {
+            background: #dc3545;
+            color: #FBF5F4;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        
+        .btn-small:hover {
+            background: #c82333;
+        }
+        
+        #debugInfo {
+            background: #584D4B;
+            color: #fff;
+            padding: 5px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-size: 11px;
+            font-family: monospace;
+            max-height: 100px;
+            overflow-y: auto;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        
+        .stat-box {
+            background: #3C3C4C;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            color: #00ffff;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .stat-label {
+            color: #a1a1a1;
+            font-size: 12px;
+            margin-top: 5px;
+        }
+    </style>
+
+
+<div class="card2">
+    <h2 style="color: #FBF5F4; margin-top: 0;">🔍 Object Detection</h2>
+    
+    <!-- API Configuration -->
+    <table class="tlb_frm">
+        <tr>
+            <td class="tlb_frm_title">API Endpoint:</td>
+            <td class="tlb_frm_field">
+                <input type="text" id="apiUrl" class="frm_field" value="">
+            </td>
+        </tr>
+        <tr>
+            <td class="tlb_frm_title">API Key:</td>
+            <td class="tlb_frm_field">
+                <input type="password" id="apiKey" class="frm_field" placeholder="sk_...">
+            </td>
+        </tr>
+        <tr>
+            <td class="tlb_frm_title">Family Code:</td>
+            <td class="tlb_frm_field">
+                <input type="text" id="familyCode" class="frm_field" value="FAM_001">
+            </td>
+        </tr>
+    </table>
+    
+    <p class="info-text">
+        <strong>Workflow:</strong> Start Camera → Position Object → Capture & Detect → Continue (next object) or Finish (done)<br>
+        <strong>Filter:</strong> Showing only objects with confidence > 65%
+    </p>
+    
+    <div id="debugInfo"></div>
+    
+    <!-- Camera View -->
+    <div id="videoContainer">
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas" width="640" height="480"></canvas>
+        <canvas id="overlay" width="640" height="480"></canvas>
+    </div>
+    
+    <!-- Control Buttons -->
+    <div style="text-align: center;">
+        <input type="button" value="Start Camera" onclick="startCamera()" id="btnStart">
+        <input type="button" value="Capture & Detect" onclick="captureAndDetect()" id="btnCapture" disabled>
+        <input type="button" value="Continue" onclick="continueDetection()" id="btnContinue" disabled>
+        <input type="button" value="Finish" onclick="finish()" id="btnFinish" disabled>
+    </div>
+    
+    <!-- Statistics -->
+    <div id="statsSection" style="display: none; margin-top: 20px;">
+        <h3 style="color: #FBF5F4;">Statistics</h3>
+        <div class="stats-grid">
+            <div class="stat-box">
+                <div class="stat-value" id="totalDetections">0</div>
+                <div class="stat-label">Total Detections</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="uniqueTypes">0</div>
+                <div class="stat-label">Unique Objects</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-value" id="imagesProcessed">0</div>
+                <div class="stat-label">Images Processed</div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Detection List (Unique Items) -->
+    <div class="detection-list" id="detectionList" style="display: none;">
+        <h3 style="color: #FBF5F4;">Detected Objects</h3>
+        <div id="detectionItems"></div>
+        
+        <div style="text-align: center; margin-top: 15px;">
+            <input type="button" value="Copy All Results" onclick="copyAllDetections()">
+            <input type="button" value="Clear All" onclick="clearAllDetections()">
+        </div>
+    </div>
+</div>
+
+<script>
+var video = document.getElementById('video');
+var canvas = document.getElementById('canvas');
+var overlay = document.getElementById('overlay');
+var ctx = canvas.getContext('2d');
+var octx = overlay.getContext('2d');
+var debugInfo = document.getElementById('debugInfo');
+
+// State management
+var state = 'idle';
+var isLive = false;
+var uniqueObjects = {}; // { "class_name": { count: N, boxes: [...] } }
+var currentDetections = [];
+var imagesProcessed = 0;
+var frameCount = 0;
+
+var CONFIDENCE_THRESHOLD = 0.65;
+
+function log(msg) {
+    console.log(msg);
+    debugInfo.style.display = 'block';
+    debugInfo.innerHTML += msg + '<br>';
+    debugInfo.scrollTop = debugInfo.scrollHeight;
+}
+
+function updateButtons() {
+    var btnStart = document.getElementById('btnStart');
+    var btnCapture = document.getElementById('btnCapture');
+    var btnContinue = document.getElementById('btnContinue');
+    var btnFinish = document.getElementById('btnFinish');
+    
+    btnStart.disabled = true;
+    btnCapture.disabled = true;
+    btnContinue.disabled = true;
+    btnFinish.disabled = true;
+    
+    if (state === 'idle') {
+        btnStart.disabled = false;
+    } else if (state === 'preview') {
+        btnCapture.disabled = false;
+    } else if (state === 'detected') {
+        btnContinue.disabled = false;
+        btnFinish.disabled = false;
+    }
+}
+
+function updateStats() {
+    var totalCount = 0;
+    for (var className in uniqueObjects) {
+        totalCount += uniqueObjects[className].count;
+    }
+    
+    document.getElementById('totalDetections').innerText = totalCount;
+    document.getElementById('uniqueTypes').innerText = Object.keys(uniqueObjects).length;
+    document.getElementById('imagesProcessed').innerText = imagesProcessed;
+    document.getElementById('statsSection').style.display = 'block';
+}
+
+// ============================================================================
+// Camera Functions
+// ============================================================================
+function startCamera() {
+    log('📷 Requesting camera...');
+    
+    navigator.mediaDevices.getUserMedia({
+        video: {
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+            facingMode: { ideal: "environment" }
+        }
+    }).then(function(stream) {
+        log('✅ Camera granted');
+        video.srcObject = stream;
+        
+        video.play().then(function() {
+            log('▶️ Video playing');
+        }).catch(function(err) {
+            log('⚠️ Play failed: ' + err.message);
+        });
+        
+        video.onloadedmetadata = function() {
+            log('📐 Video ready: ' + video.videoWidth + 'x' + video.videoHeight);
+            
+            isLive = true;
+            state = 'preview';
+            updateButtons();
+            renderLoop();
+        };
+        
+    }).catch(function(err) {
+        log('❌ Camera error: ' + err.message);
+        alert('Camera error: ' + err.message);
+    });
+}
+
+function renderLoop() {
+    if (!isLive) return;
+    
+    frameCount++;
+    
+    if (video.readyState >= 2) {
+        try {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        } catch (err) {
+            if (frameCount < 5) {
+                log('⚠️ Draw error: ' + err.message);
+            }
+        }
+    }
+    
+    requestAnimationFrame(renderLoop);
+}
+
+function continueDetection() {
+    log('➡️ Continue');
+    
+    // Clear overlay
+    octx.clearRect(0, 0, overlay.width, overlay.height);
+    currentDetections = [];
+    
+    isLive = true;
+    state = 'preview';
+    updateButtons();
+    renderLoop();
+}
+
+function finish() {
+    log('🏁 Finish');
+    
+    if (video.srcObject) {
+        video.srcObject.getTracks().forEach(function(t) { t.stop(); });
+        video.srcObject = null;
+    }
+    
+    isLive = false;
+    state = 'idle';
+    
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    octx.clearRect(0, 0, overlay.width, overlay.height);
+    
+    updateButtons();
+    
+    var totalCount = 0;
+    for (var className in uniqueObjects) {
+        totalCount += uniqueObjects[className].count;
+    }
+    
+    alert('Detection complete!\n' + 
+          imagesProcessed + ' images processed\n' +
+          Object.keys(uniqueObjects).length + ' unique objects\n' +
+          totalCount + ' total detections');
+}
+
+// ============================================================================
+// Detection Functions
+// ============================================================================
+function captureAndDetect() {
+    if (!isLive) return;
+    
+    log('📸 Capturing & detecting...');
+    isLive = false;
+    
+    var apiUrl = document.getElementById('apiUrl').value.trim();
+    var apiKey = document.getElementById('apiKey').value.trim();
+    var familyCode = document.getElementById('familyCode').value.trim();
+    
+    if (!apiKey) {
+        alert('Enter API Key');
+        isLive = true;
+        return;
+    }
+    
+    var btnCapture = document.getElementById('btnCapture');
+    btnCapture.value = 'Processing...';
+    btnCapture.disabled = true;
+    
+    // Capture frame
+    var snapshot = canvas.toDataURL('image/jpeg', 0.95);
+    
+    // Convert to blob
+    var base64Data = snapshot.split(',')[1];
+    var byteChars = atob(base64Data);
+    var byteNums = new Array(byteChars.length);
+    for (var i = 0; i < byteChars.length; i++) {
+        byteNums[i] = byteChars.charCodeAt(i);
+    }
+    var blob = new Blob([new Uint8Array(byteNums)], { type: 'image/jpeg' });
+    
+    var formData = new FormData();
+    formData.append('file', blob, 'snapshot.jpg');
+    formData.append('api_key', apiKey);
+    formData.append('family_code', familyCode);
+    
+    fetch(apiUrl, { method: 'POST', body: formData })
+    .then(function(res) {
+        if (res.status === 401) throw new Error('Invalid API Key');
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+    })
+    .then(function(data) {
+        if (data.status !== 'success') throw new Error(data.message || 'Detection failed');
+        
+        var detections = data.detections || [];
+        log('✅ Found ' + detections.length + ' objects');
+        
+        // Filter by confidence >= 65%
+        var filtered = detections.filter(function(d) { return d.confidence >= CONFIDENCE_THRESHOLD; });
+        log('  Filtered: ' + filtered.length + ' (confidence >= 65%)');
+        
+        currentDetections = filtered;
+        
+        // Add to unique objects collection
+        for (var i = 0; i < filtered.length; i++) {
+            var det = filtered[i];
+            var className = det.class;
+            
+            if (!uniqueObjects[className]) {
+                uniqueObjects[className] = { count: 0, boxes: [] };
+            }
+            uniqueObjects[className].count++;
+            uniqueObjects[className].boxes.push({
+                x: det.x,
+                y: det.y,
+                w: det.w,
+                h: det.h,
+                confidence: det.confidence
+            });
+        }
+        
+        imagesProcessed++;
+        
+        // Draw bounding boxes
+        drawDetections(filtered);
+        
+        // Update UI
+        renderDetectionList();
+        updateStats();
+        
+        state = 'detected';
+        updateButtons();
+        btnCapture.value = 'Capture & Detect';
+        
+    })
+    .catch(function(err) {
+        log('❌ ' + err.message);
+        alert('Detection Error: ' + err.message);
+        btnCapture.value = 'Capture & Detect';
+        btnCapture.disabled = false;
+        isLive = true;
+        renderLoop();
+    });
+}
+
+function drawDetections(detections) {
+    log('🎨 Drawing ' + detections.length + ' bounding boxes');
+    
+    octx.clearRect(0, 0, overlay.width, overlay.height);
+    
+    var colors = ['#00ffff', '#ff00ff', '#ffff00', '#00ff00', '#ff6600'];
+    
+    for (var i = 0; i < detections.length; i++) {
+        var d = detections[i];
+        var color = colors[i % colors.length];
+        
+        log('  Box ' + (i+1) + ': ' + d.class + ' at [' + d.x + ',' + d.y + ',' + d.w + ',' + d.h + ']');
+        
+        // Draw box
+        octx.strokeStyle = color;
+        octx.lineWidth = 3;
+        octx.strokeRect(d.x, d.y, d.w, d.h);
+        
+        // Draw label background
+        var label = d.class;
+        octx.font = 'bold 16px Arial';
+        var textWidth = octx.measureText(label).width;
+        
+        octx.fillStyle = color;
+        octx.fillRect(d.x, d.y - 24, textWidth + 10, 24);
+        
+        // Draw label text
+        octx.fillStyle = '#353535';
+        octx.fillText(label, d.x + 5, d.y - 6);
+    }
+    
+    log('  ✅ Overlay canvas: ' + overlay.width + 'x' + overlay.height);
+}
+
+// ============================================================================
+// Detection List Functions (Unique Items Only)
+// ============================================================================
+function renderDetectionList() {
+    var objectNames = Object.keys(uniqueObjects);
+    
+    if (objectNames.length === 0) {
+        document.getElementById('detectionList').style.display = 'none';
+        return;
+    }
+    
+    document.getElementById('detectionList').style.display = 'block';
+    
+    var container = document.getElementById('detectionItems');
+    container.innerHTML = '';
+    
+    // Sort alphabetically
+    objectNames.sort();
+    
+    for (var i = 0; i < objectNames.length; i++) {
+        var className = objectNames[i];
+        var obj = uniqueObjects[className];
+        
+        var div = document.createElement('div');
+        div.className = 'detection-item';
+        div.innerHTML = 
+            '<div class="detection-label">' + className + '</div>' +
+            '<div class="detection-count">× ' + obj.count + '</div>' +
+            '<button class="btn-small" onclick="deleteObject(\'' + className + '\')">Del</button>';
+        container.appendChild(div);
+    }
+}
+
+function deleteObject(className) {
+    if (!confirm('Delete all "' + className + '" detections?')) return;
+    
+    delete uniqueObjects[className];
+    log('🗑️ Deleted: ' + className);
+    
+    renderDetectionList();
+    updateStats();
+}
+
+function clearAllDetections() {
+    if (!confirm('Clear all detections?')) return;
+    
+    uniqueObjects = {};
+    currentDetections = [];
+    imagesProcessed = 0;
+    
+    renderDetectionList();
+    updateStats();
+    
+    log('🗑️ Cleared all');
+}
+
+function copyAllDetections() {
+    var objectNames = Object.keys(uniqueObjects);
+    
+    if (objectNames.length === 0) {
+        alert('No detections to copy');
+        return;
+    }
+    
+    objectNames.sort();
+    
+    // Create comma-separated text with counts
+    var items = [];
+    for (var i = 0; i < objectNames.length; i++) {
+        var className = objectNames[i];
+        var count = uniqueObjects[className].count;
+        if (count > 1) {
+            items.push(className + ' × ' + count);
+        } else {
+            items.push(className);
+        }
+    }
+    
+    var text = items.join(', ');
+    
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    
+    try {
+        document.execCommand('copy');
+        alert('Copied: ' + text);
+    } catch (err) {
+        alert('Copy failed');
+    }
+    
+    document.body.removeChild(textarea);
+}
+
+updateButtons();
+</script>
+
+
+<script>
+// Auto-populate API URL from current page location
+(function() {
+    // Get the base URL from current page
+    var protocol = window.location.protocol;  // 'http:' or 'https:'
+    var host = window.location.host;          // 'example.com:8000' or 'localhost:8000'
+    
+    // Construct API endpoint
+    var apiUrl = protocol + '//' + host + '/api/detect';
+    
+    // Set the input value
+    document.getElementById('apiUrl').value = apiUrl;
+    
+    console.log('📍 Auto-detected API URL:', apiUrl);
+})();
+</script>
+
+
+{% endblock %}
